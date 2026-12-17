@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Schedule</title>
+<style>
+  :root {
+    --navy: #00205b; --ink: #1c2430; --muted: #5b6573; --line: #d9dee6; --soft: #f4f6f9;
+    --accent: #1d5fbf; --accent-soft: #e8f0fc; --closed: #eceff3; --warn: #b4540a; --warn-soft: #fff3e3; --good: #1f7a4d;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif; font-size: 15px; line-height: 1.45; color: var(--ink); background: #fff; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 22px; }
+  header { background: var(--navy); color: #fff; padding: 20px 0 16px; }
+  header .wrap { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 25px; font-weight: 600; }
+  header p { margin: 2px 0 0; color: #c9d3e6; }
+  header .right { margin-left: auto; text-align: right; font-size: 13px; color: #c9d3e6; }
+  header button { background: transparent; color: #fff; border-color: rgba(255,255,255,.45); margin-top: 6px; }
+  header button:hover { background: rgba(255,255,255,.12); }
+  button { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
+  button:hover { background: var(--soft); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: #174f9f; }
+  button:disabled { opacity: .5; cursor: default; }
+  .bar { position: sticky; top: 0; z-index: 5; background: #fff; border-bottom: 1px solid var(--line); padding: 10px 0; }
+  .bar .wrap { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .bar .month { font-size: 18px; font-weight: 600; min-width: 170px; text-align: center; }
+  .bar .state { margin-left: auto; font-size: 13px; color: var(--muted); }
+  .bar .state.dirty { color: var(--warn); font-weight: 600; }
+  main { padding: 14px 0 60px; }
+  h2 { font-size: 17px; margin: 22px 0 8px; color: var(--navy); }
+  .card { border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; max-width: 640px; margin: 26px auto; }
+  .card h2 { margin-top: 0; }
+  .card ol { padding-left: 20px; }
+  .card li { margin: 5px 0; }
+  .card input[type=password] { width: 100%; margin: 8px 0; }
+  .card .small, .small { font-size: 13px; color: var(--muted); }
+  .msg { color: var(--warn); font-weight: 600; }
+  input, select { font: inherit; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; background: #fff; }
+  .cols { display: grid; grid-template-columns: 3fr 2fr; gap: 22px; align-items: start; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; }
+  th { background: var(--soft); font-size: 13px; color: var(--muted); font-weight: 600; }
+  .week td.num, .week th.num { text-align: right; }
+  .week input[type=checkbox] { width: 17px; height: 17px; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .stat b { display: block; font-size: 22px; color: var(--navy); }
+  .stat span { font-size: 13px; color: var(--muted); }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin: 0 0 8px; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--line); vertical-align: -1px; margin-right: 5px; }
+  .cal { table-layout: fixed; }
+  .cal th { text-align: center; }
+  .cal th.total, .cal td.total { width: 84px; text-align: right; font-weight: 600; vertical-align: middle; }
+  .cal td.day { padding: 0; height: 96px; vertical-align: top; }
+  .cal td.day > button, .cal td.day > .static { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; width: 100%; height: 100%; min-height: 96px; border: 0; border-radius: 0; background: transparent; text-align: left; padding: 7px 9px; font-size: 13px; }
+  .cal td.day > button:hover { background: var(--accent-soft); }
+  .cal td.day > button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .cal .num { display: block; font-size: 12px; color: var(--muted); }
+  .cal .hrs { display: block; font-size: 19px; font-weight: 600; color: var(--navy); line-height: 1.25; }
+  .cal .hrs.none { color: #a3abb7; font-weight: 400; }
+  .cal .meta { display: block; font-size: 12px; color: var(--muted); }
+  .cal .note { display: block; font-size: 12px; color: var(--ink); font-style: italic; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cal .tag { display: inline-block; margin-top: 2px; font-size: 11px; font-weight: 600; color: var(--warn); }
+  .cal td.closed { background: var(--closed); }
+  .cal td.before, .cal td.after { background: #fafbfc; }
+  .cal td.exception { background: var(--warn-soft); box-shadow: inset 3px 0 0 var(--warn); }
+  .cal td.today { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .cal td.dim { opacity: .55; }
+  .saved { margin-top: 10px; }
+  dialog { border: 1px solid var(--line); border-radius: 10px; padding: 0; width: min(440px, 92vw); box-shadow: 0 12px 40px rgba(0,0,0,.25); }
+  dialog::backdrop { background: rgba(10,20,40,.35); }
+  dialog form { padding: 18px 20px; }
+  dialog h3 { margin: 0 0 12px; font-size: 18px; color: var(--navy); }
+  .opt { display: flex; gap: 9px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px; cursor: pointer; }
+  .opt input[type=radio] { margin-top: 3px; }
+  .opt b { display: block; }
+  .opt .small { display: block; }
+  .times { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+  .field { margin: 12px 0; }
+  .field label { display: block; font-size: 13px; color: var(--muted); font-weight: 600; margin-bottom: 3px; }
+  .field input { width: 100%; }
+  .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 8px 14px; border-radius: 6px; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; max-width: 90vw; }
+  .toast.show { opacity: 1; }
+  .pick a { display: block; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; margin: 8px 0; color: var(--accent); font-weight: 600; text-decoration: none; }
+  .pick a:hover { background: var(--accent-soft); }
+  [hidden] { display: none !important; }
+  @media (max-width: 760px) { .cols { grid-template-columns: 1fr; } .cal .meta { display: none; } .cal th.total, .cal td.total { width: 56px; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div>
+      <h1 id="title">Schedule</h1>
+      <p id="subtitle">Working hours</p>
+    </div>
+    <div class="right">
+      <div id="who"></div>
+      <button type="button" id="disconnectBtn" hidden>Disconnect</button>
+    </div>
+  </div>
+</header>
+
+<div class="bar" id="bar" hidden>
+  <div class="wrap">
+    <button type="button" id="prevBtn" aria-label="Previous month">◀</button>
+    <span class="month" id="monthLabel"></span>
+    <button type="button" id="nextBtn" aria-label="Next month">▶</button>
+    <button type="button" id="todayBtn">This month</button>
+    <span class="state" id="state">All changes saved</span>
+    <button type="button" class="primary" id="saveBtn" disabled>Save</button>
+  </div>
+</div>
+
+<main class="wrap">
+
+  <section class="card" id="connect" hidden>
+    <h2>Connect to GitHub</h2>
+    <p>This page saves the schedule to the team's private GitHub repo. You connect once on each computer.</p>
+    <p class="msg" id="connectMsg" hidden></p>
+    <ol>
+      <li>Open <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a token</a> on GitHub.</li>
+      <li>Resource owner: <b id="cfgOwner"></b>. Repository access: <b>Only select repositories</b>, then pick <b id="cfgRepo"></b>.</li>
+      <li>Repository permissions: set <b>Contents</b> to <b>Read and write</b>, and <b>Issues</b> to <b>Read and write</b>.</li>
+      <li>Generate the token, copy it and paste it here.</li>
+    </ol>
+    <input type="password" id="tokenInput" placeholder="Paste your token" autocomplete="off" aria-label="GitHub token">
+    <button type="button" class="primary" id="connectBtn">Connect</button>
+    <p class="small">The token is kept only in this browser. Use Disconnect to remove it.</p>
+  </section>
+
+  <section class="card pick" id="picker" hidden>
+    <h2>Whose schedule?</h2>
+    <div id="pickList"></div>
+  </section>
+
+  <section class="card" id="error" hidden>
+    <h2>Something is not right</h2>
+    <p id="errorMsg"></p>
+    <button type="button" id="retryBtn">Try again</button>
+  </section>
+
+  <section id="app" hidden>
+    <div class="cols">
+      <div>
+        <h2>Typical week</h2>
+        <table class="week">
+          <thead><tr><th>Works</th><th>Day</th><th>From</th><th>To</th><th>Where</th><th class="num">Hours</th></tr></thead>
+          <tbody id="weekBody"></tbody>
+        </table>
+        <p class="small">Set this once. The calendar follows it, and you only change the days that are different.</p>
+      </div>
+      <div>
+        <h2>At a glance</h2>
+        <div class="stats">
+          <div class="stat"><b id="sWeek">0</b><span>hours in a typical week</span></div>
+          <div class="stat"><b id="sThis">0</b><span>hours this week</span></div>
+          <div class="stat"><b id="sMonth">0</b><span id="sMonthLabel">hours this month</span></div>
+          <div class="stat"><b id="sChanged">0</b><span>changed days this month</span></div>
+        </div>
+      </div>
+    </div>
+
+    <h2>Calendar</h2>
+    <p class="legend">
+      <span><i style="background:#fff"></i>Working day</span>
+      <span><i style="background:var(--warn-soft);border-color:var(--warn)"></i>Changed from the typical week</span>
+      <span><i style="background:var(--closed)"></i>Closed</span>
+      <span>Click a day to change it.</span>
+    </p>
+    <table class="cal">
+      <thead><tr><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th class="total">Week</th></tr></thead>
+      <tbody id="calBody"></tbody>
+    </table>
+    <p class="small saved" id="lastSaved"></p>
+  </section>
+
+</main>
+
+<dialog id="dayDlg">
+  <form method="dialog" id="dayForm">
+    <h3 id="dayTitle"></h3>
+    <label class="opt"><input type="radio" name="mode" value="typical"><span><b>Typical week</b><span class="small" id="typicalText"></span></span></label>
+    <label class="opt"><input type="radio" name="mode" value="off"><span><b>Off this day</b><span class="small">Not working</span></span></label>
+    <label class="opt"><input type="radio" name="mode" value="custom"><span><b>Different hours</b>
+      <span class="times">
+        <input type="time" id="dFrom" aria-label="From"> to <input type="time" id="dTo" aria-label="To">
+        <select id="dWhere" aria-label="Where"><option>On site</option><option>Remote</option><option>Either</option></select>
+      </span></span></label>
+    <div class="field"><label for="dNote">Note (optional)</label><input type="text" id="dNote" maxlength="80" placeholder="exam, class, travel"></div>
+    <p class="msg" id="dayMsg" hidden></p>
+    <div class="actions">
+      <button type="submit" value="cancel">Cancel</button>
+      <button type="button" class="primary" id="applyBtn">Apply</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var CFG = { owner: 'rice-process-automation', repo: 'team-hub', dir: 'schedule' };
+  var API = 'https://api.github.com';
+  var TOKEN_KEY = 'schedule-token';
+  var DAYS = [['mon', 'Monday'], ['tue', 'Tuesday'], ['wed', 'Wednesday'], ['thu', 'Thursday'], ['fri', 'Friday']];
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  var DOW_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+  var token = '', me = null, who = '', data = null, sha = null, original = '';
+  var dirty = false, saving = false, view = null, editing = null, built = false;
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, attrs, text) {
+    var n = document.createElement(tag);
+    if (attrs) { Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); }); }
+    if (text !== undefined) { n.textContent = text; }
+    return n;
+  }
+  function show(id, on) { $(id).hidden = !on; }
+
+  /* ---------- dates and times ---------- */
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function iso(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function parse(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function addDays(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
+  function mins(t) { var m = /^(\d{1,2}):(\d{2})$/.exec(t || ''); return m ? (+m[1]) * 60 + (+m[2]) : null; }
+  function hoursBetween(a, b) { var x = mins(a), y = mins(b); return (x === null || y === null || y <= x) ? 0 : (y - x) / 60; }
+  function fmtH(n) { return (Math.round(n * 100) / 100).toString(); }
+  function fmtTime(t) {
+    var m = mins(t); if (m === null) { return ''; }
+    var h = Math.floor(m / 60), mm = m % 60, ap = h >= 12 ? 'PM' : 'AM';
+    h = h % 12; if (h === 0) { h = 12; }
+    return h + ':' + pad(mm) + ' ' + ap;
+  }
+  function shortDate(d) { return DOW[d.getDay()] + ' ' + (d.getMonth() + 1) + '/' + d.getDate(); }
+
+  /* ---------- GitHub ---------- */
+  function api(path, opts) {
+    opts = opts || {};
+    var headers = { 'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+    if (opts.body) { headers['Content-Type'] = 'application/json'; }
+    return fetch(API + path, { method: opts.method || 'GET', headers: headers, body: opts.body ? JSON.stringify(opts.body) : undefined, cache: 'no-store' })
+      .then(function (r) {
+        if (r.status === 204) { return null; }
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (!r.ok) { var e = new Error(j.message || ('HTTP ' + r.status)); e.status = r.status; throw e; }
+          return j;
+        });
+      });
+  }
+  function repoPath() { return '/repos/' + CFG.owner + '/' + CFG.repo; }
+  function filePath() { return repoPath() + '/contents/' + CFG.dir + '/' + who + '.json'; }
+  function b64decode(s) {
+    var bin = atob(s.replace(/\s/g, '')), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) { bytes[i] = bin.charCodeAt(i); }
+    return new TextDecoder().decode(bytes);
+  }
+  function b64encode(str) {
+    var bytes = new TextEncoder().encode(str), bin = '';
+    for (var i = 0; i < bytes.length; i++) { bin += String.fromCharCode(bytes[i]); }
+    return btoa(bin);
+  }
+
+  /* ---------- data ---------- */
+  function normalize(d) {
+    d = d || {};
+    d.week = d.week || {}; d.days = d.days || {}; d.closures = d.closures || [];
+    DAYS.forEach(function (x) {
+      var w = d.week[x[0]] || {};
+      d.week[x[0]] = { on: !!w.on, from: w.from || '09:00', to: w.to || '13:00', where: w.where || 'On site' };
+    });
+    return d;
+  }
+  function dayInfo(d) {
+    var s = iso(d), wd = d.getDay();
+    if (wd === 0 || wd === 6) { return { type: 'weekend' }; }
+    if (data.start && s < data.start) { return { type: 'before' }; }
+    if (data.end && s > data.end) { return { type: 'after' }; }
+    for (var i = 0; i < data.closures.length; i++) {
+      var c = data.closures[i];
+      if (s >= c.from && s <= c.to) { return { type: 'closed', label: c.label || 'Closed' }; }
+    }
+    var ex = data.days[s];
+    if (ex) {
+      if (ex.off) { return { type: 'off', exception: true, hours: 0, note: ex.note || '' }; }
+      return { type: 'work', exception: true, hours: hoursBetween(ex.from, ex.to), from: ex.from, to: ex.to, where: ex.where, note: ex.note || '' };
+    }
+    var w = data.week[DAYS[wd - 1][0]], h = w.on ? hoursBetween(w.from, w.to) : 0;
+    if (h > 0) { return { type: 'work', hours: h, from: w.from, to: w.to, where: w.where }; }
+    return { type: 'off', hours: 0 };
+  }
+  function descWeek(w) { return w.on && hoursBetween(w.from, w.to) > 0 ? fmtTime(w.from) + ' – ' + fmtTime(w.to) + ' (' + fmtH(hoursBetween(w.from, w.to)) + ' h, ' + w.where + ')' : 'off'; }
+  function descDay(x) {
+    if (!x) { return 'typical week'; }
+    var s = x.off ? 'off' : fmtTime(x.from) + ' – ' + fmtTime(x.to) + ' (' + fmtH(hoursBetween(x.from, x.to)) + ' h, ' + x.where + ')';
+    return x.note ? s + ' [' + x.note + ']' : s;
+  }
+  function changes(a, b) {
+    var out = [], keys = {};
+    DAYS.forEach(function (x) {
+      var p = descWeek(a.week[x[0]]), q = descWeek(b.week[x[0]]);
+      if (p !== q) { out.push('Typical ' + x[1] + ': ' + p + ' → ' + q); }
+    });
+    Object.keys(a.days).forEach(function (k) { keys[k] = 1; });
+    Object.keys(b.days).forEach(function (k) { keys[k] = 1; });
+    Object.keys(keys).sort().forEach(function (k) {
+      if (JSON.stringify(a.days[k]) !== JSON.stringify(b.days[k])) { out.push(shortDate(parse(k)) + ': ' + descDay(a.days[k]) + ' → ' + descDay(b.days[k])); }
+    });
+    return out;
+  }
+  function touch() {
+    dirty = JSON.stringify(data) !== original;
+    renderAll();
+  }
+
+  /* ---------- screens ---------- */
+  function showConnect(msg) {
+    show('app', false); show('bar', false); show('picker', false); show('error', false); show('connect', true);
+    show('disconnectBtn', false); $('who').textContent = '';
+    $('cfgOwner').textContent = CFG.owner; $('cfgRepo').textContent = CFG.repo;
+    $('connectMsg').textContent = msg || ''; show('connectMsg', !!msg);
+  }
+  function showError(msg) {
+    show('app', false); show('bar', false); show('picker', false); show('connect', false); show('error', true);
+    $('errorMsg').textContent = msg;
+  }
+  function start() {
+    try { token = localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { token = ''; }
+    var m = /[?&]who=([A-Za-z0-9_-]+)/.exec(window.location.search);
+    who = m ? m[1].toLowerCase() : '';
+    if (!token) { showConnect(''); return; }
+    api('/user').then(function (u) {
+      me = u; $('who').textContent = 'Connected as ' + u.login; show('disconnectBtn', true);
+      return who ? loadSchedule() : loadPicker();
+    }).catch(function (e) {
+      if (e.status === 401) { showConnect('GitHub did not accept that token. Create a new one and try again.'); }
+      else { showError('Could not reach GitHub: ' + e.message); }
+    });
+  }
+  function loadPicker() {
+    return api(repoPath() + '/contents/' + CFG.dir).then(function (list) {
+      var files = (list || []).filter(function (f) { return /\.json$/.test(f.name); });
+      if (files.length === 1) { window.location.search = '?who=' + files[0].name.replace(/\.json$/, ''); return; }
+      var box = $('pickList'); box.textContent = '';
+      files.forEach(function (f) {
+        var name = f.name.replace(/\.json$/, '');
+        box.appendChild(el('a', { href: '?who=' + encodeURIComponent(name) }, name));
+      });
+      show('connect', false); show('error', false); show('picker', true);
+    }).catch(function (e) {
+      showError(e.status === 404 ? 'This token cannot see the ' + CFG.repo + ' repo. Check it has access to ' + CFG.repo + ' with Contents set to Read and write.' : 'Could not load the list: ' + e.message);
+    });
+  }
+  function loadSchedule() {
+    return api(filePath()).then(function (f) {
+      sha = f.sha;
+      data = normalize(JSON.parse(b64decode(f.content)));
+      original = JSON.stringify(data); dirty = false;
+      if (!view) {
+        var t = new Date(), s = data.start ? parse(data.start) : t, base = t < s ? s : t;
+        view = new Date(base.getFullYear(), base.getMonth(), 1);
+      }
+      if (!built) { buildWeekEditor(); built = true; } else { syncWeekEditor(); }
+      $('title').textContent = 'Schedule: ' + (data.person || who);
+      document.title = 'Schedule: ' + (data.person || who);
+      show('connect', false); show('picker', false); show('error', false); show('bar', true); show('app', true);
+      renderAll(); loadLastSaved();
+    }).catch(function (e) {
+      if (e.status === 401) { showConnect('GitHub did not accept that token. Create a new one and try again.'); }
+      else if (e.status === 404) { showError('No schedule found for "' + who + '", or this token cannot read the ' + CFG.repo + ' repo. Check the token has access to ' + CFG.repo + ' with Contents set to Read and write.'); }
+      else { showError('Could not load the schedule: ' + e.message); }
+    });
+  }
+  function loadLastSaved() {
+    api(repoPath() + '/commits?path=' + encodeURIComponent(CFG.dir + '/' + who + '.json') + '&per_page=1').then(function (list) {
+      if (!list || !list.length) { return; }
+      var c = list[0], by = (c.author && c.author.login) || c.commit.author.name;
+      $('lastSaved').textContent = 'Last saved by ' + by + ' on ' + new Date(c.commit.committer.date).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) + '.';
+    }).catch(function () { /* not important */ });
+  }
+
+  /* ---------- typical week editor ---------- */
+  function buildWeekEditor() {
+    var body = $('weekBody'); body.textContent = '';
+    DAYS.forEach(function (x) {
+      var tr = el('tr', { 'data-day': x[0] }), td;
+      td = el('td'); td.appendChild(el('input', { type: 'checkbox', 'data-w': 'on', 'aria-label': 'Works ' + x[1] })); tr.appendChild(td);
+      tr.appendChild(el('td', null, x[1]));
+      td = el('td'); td.appendChild(el('input', { type: 'time', 'data-w': 'from', 'aria-label': x[1] + ' from' })); tr.appendChild(td);
+      td = el('td'); td.appendChild(el('input', { type: 'time', 'data-w': 'to', 'aria-label': x[1] + ' to' })); tr.appendChild(td);
+      td = el('td'); var sel = el('select', { 'data-w': 'where', 'aria-label': x[1] + ' where' });
+      ['On site', 'Remote', 'Either'].forEach(function (o) { sel.appendChild(el('option', null, o)); });
+      td.appendChild(sel); tr.appendChild(td);
+      tr.appendChild(el('td', { 'class': 'num', 'data-wh': x[0] }, '–'));
+      body.appendChild(tr);
+    });
+    body.addEventListener('input', onWeekChange);
+    body.addEventListener('change', onWeekChange);
+    syncWeekEditor();
+  }
+  function syncWeekEditor() {
+    DAYS.forEach(function (x) {
+      var tr = document.querySelector('tr[data-day="' + x[0] + '"]'), w = data.week[x[0]];
+      tr.querySelector('[data-w="on"]').checked = w.on;
+      tr.querySelector('[data-w="from"]').value = w.from;
+      tr.querySelector('[data-w="to"]').value = w.to;
+      tr.querySelector('[data-w="where"]').value = w.where;
+    });
+  }
+  function onWeekChange(e) {
+    var t = e.target, tr = t.closest('tr'); if (!tr || !t.hasAttribute('data-w')) { return; }
+    var w = data.week[tr.getAttribute('data-day')], k = t.getAttribute('data-w');
+    w[k] = (k === 'on') ? t.checked : t.value;
+    touch();
+  }
+
+  /* ---------- calendar ---------- */
+  function renderCalendar() {
+    $('monthLabel').textContent = MONTHS[view.getMonth()] + ' ' + view.getFullYear();
+    var body = $('calBody'); body.textContent = '';
+    var first = new Date(view.getFullYear(), view.getMonth(), 1), last = new Date(view.getFullYear(), view.getMonth() + 1, 0);
+    var todayIso = iso(new Date()), monthTotal = 0, changed = 0;
+    for (var mon = addDays(first, -((first.getDay() + 6) % 7)); mon <= last; mon = addDays(mon, 7)) {
+      var any = false, i;
+      for (i = 0; i < 5; i++) { if (addDays(mon, i).getMonth() === view.getMonth()) { any = true; } }
+      if (!any) { continue; }
+      var tr = el('tr'), weekTotal = 0;
+      for (i = 0; i < 5; i++) {
+        var d = addDays(mon, i), info = dayInfo(d), out = d.getMonth() !== view.getMonth();
+        var td = el('td'), cls = ['day', info.type];
+        if (out) { cls.push('dim'); } if (info.exception) { cls.push('exception'); } if (iso(d) === todayIso) { cls.push('today'); }
+        td.className = cls.join(' ');
+        var editable = info.type === 'work' || info.type === 'off';
+        var label = DOW_LONG[d.getDay()] + ', ' + MONTHS[d.getMonth()] + ' ' + d.getDate() + ': ';
+        var inner = editable ? el('button', { type: 'button', 'data-date': iso(d) }) : el('div', { 'class': 'static' });
+        inner.appendChild(el('span', { 'class': 'num' }, ((d.getDate() === 1 || (i === 0 && out)) ? MONTHS[d.getMonth()].slice(0, 3) + ' ' : '') + d.getDate()));
+        if (info.type === 'work') {
+          inner.appendChild(el('span', { 'class': 'hrs' }, fmtH(info.hours) + ' h'));
+          inner.appendChild(el('span', { 'class': 'meta' }, fmtTime(info.from) + ' – ' + fmtTime(info.to)));
+          inner.appendChild(el('span', { 'class': 'meta' }, info.where));
+          weekTotal += info.hours; if (!out) { monthTotal += info.hours; }
+          label += fmtH(info.hours) + ' hours';
+        } else if (info.type === 'off') {
+          inner.appendChild(el('span', { 'class': 'hrs none' }, info.exception ? 'Off' : '–'));
+          label += 'off';
+        } else if (info.type === 'closed') {
+          inner.appendChild(el('span', { 'class': 'meta' }, info.label));
+        }
+        if (info.note) { inner.appendChild(el('span', { 'class': 'note', title: info.note }, info.note)); }
+        if (info.exception) { inner.appendChild(el('span', { 'class': 'tag' }, 'Changed')); if (!out) { changed++; } }
+        if (editable) { inner.setAttribute('aria-label', label + '. Click to change.'); }
+        td.appendChild(inner); tr.appendChild(td);
+      }
+      tr.appendChild(el('td', { 'class': 'total' }, fmtH(weekTotal) + ' h'));
+      body.appendChild(tr);
+    }
+    return { monthTotal: monthTotal, changed: changed };
+  }
+  function renderAll() {
+    if (!data) { return; }
+    var weekly = 0;
+    DAYS.forEach(function (x) {
+      var w = data.week[x[0]], h = w.on ? hoursBetween(w.from, w.to) : 0; weekly += h;
+      document.querySelector('[data-wh="' + x[0] + '"]').textContent = w.on ? fmtH(h) : '–';
+    });
+    var r = renderCalendar();
+    var now = new Date(), mon = addDays(now, -((now.getDay() + 6) % 7)), thisWeek = 0;
+    for (var i = 0; i < 5; i++) { var info = dayInfo(addDays(mon, i)); if (info.type === 'work') { thisWeek += info.hours; } }
+    $('sWeek').textContent = fmtH(weekly);
+    $('sThis').textContent = fmtH(thisWeek);
+    $('sMonth').textContent = fmtH(r.monthTotal);
+    $('sMonthLabel').textContent = 'hours in ' + MONTHS[view.getMonth()];
+    $('sChanged').textContent = r.changed;
+    var st = $('state');
+    st.textContent = saving ? 'Saving…' : (dirty ? 'Unsaved changes' : 'All changes saved');
+    st.className = 'state' + (dirty && !saving ? ' dirty' : '');
+    $('saveBtn').disabled = !dirty || saving;
+  }
+
+  /* ---------- day dialog ---------- */
+  function openDay(s) {
+    editing = s;
+    var d = parse(s), w = data.week[DAYS[d.getDay() - 1][0]], ex = data.days[s];
+    $('dayTitle').textContent = DOW_LONG[d.getDay()] + ', ' + MONTHS[d.getMonth()] + ' ' + d.getDate();
+    $('typicalText').textContent = descWeek(w) === 'off' ? 'Not a working day' : descWeek(w);
+    var mode = ex ? (ex.off ? 'off' : 'custom') : 'typical';
+    document.querySelector('input[name=mode][value=' + mode + ']').checked = true;
+    $('dFrom').value = (ex && ex.from) || w.from;
+    $('dTo').value = (ex && ex.to) || w.to;
+    $('dWhere').value = (ex && ex.where) || w.where;
+    $('dNote').value = (ex && ex.note) || '';
+    show('dayMsg', false);
+    $('dayDlg').showModal();
+  }
+  function applyDay() {
+    var mode = document.querySelector('input[name=mode]:checked').value, note = $('dNote').value.trim(), entry;
+    if (mode === 'typical') {
+      delete data.days[editing];
+    } else if (mode === 'off') {
+      entry = { off: true }; if (note) { entry.note = note; }
+      data.days[editing] = entry;
+    } else {
+      if (hoursBetween($('dFrom').value, $('dTo').value) <= 0) {
+        $('dayMsg').textContent = 'The end time has to be after the start time.'; show('dayMsg', true); return;
+      }
+      entry = { from: $('dFrom').value, to: $('dTo').value, where: $('dWhere').value }; if (note) { entry.note = note; }
+      data.days[editing] = entry;
+    }
+    $('dayDlg').close();
+    touch();
+  }
+
+  /* ---------- save ---------- */
+  function save() {
+    if (!dirty || saving) { return; }
+    var list = changes(JSON.parse(original), data);
+    var name = data.person || who;
+    var message = 'Schedule (' + name + '): ' + (list.length ? list[0] + (list.length > 1 ? ' (+' + (list.length - 1) + ' more)' : '') : 'update');
+    saving = true; renderAll();
+    var body = JSON.stringify(data, null, 2) + '\n';
+    api(filePath(), { method: 'PUT', body: { message: message, content: b64encode(body), sha: sha } }).then(function (res) {
+      sha = res.content.sha; original = JSON.stringify(data); dirty = false; saving = false;
+      renderAll(); loadLastSaved();
+      if (!data.issue || !list.length) { toast('Saved'); return; }
+      var note = '**Schedule updated**\n\n' + list.map(function (c) { return '- ' + c; }).join('\n');
+      return api(repoPath() + '/issues/' + data.issue + '/comments', { method: 'POST', body: { body: note } })
+        .then(function () { toast('Saved and posted to the schedule card'); }, function () { toast('Saved. The note on the schedule card could not be posted.'); });
+    }).catch(function (e) {
+      saving = false; renderAll();
+      if (e.status === 409 || e.status === 422) { toast('Someone else saved first. Reload the page to get their changes, then redo yours.'); }
+      else if (e.status === 403 || e.status === 404) { toast('Not saved: this token cannot write to ' + CFG.repo + '.'); }
+      else { toast('Not saved: ' + e.message); }
+    });
+  }
+  function checkRemote() {
+    if (!data || dirty || saving || document.hidden) { return; }
+    api(filePath()).then(function (f) {
+      if (f.sha === sha || dirty || saving) { return; }
+      sha = f.sha; data = normalize(JSON.parse(b64decode(f.content))); original = JSON.stringify(data);
+      syncWeekEditor(); renderAll(); loadLastSaved(); toast('The schedule was just updated');
+    }).catch(function () { /* try again next time */ });
+  }
+
+  var toastTimer = null;
+  function toast(msg) {
+    var t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove('show'); }, 3200);
+  }
+
+  /* ---------- events ---------- */
+  $('connectBtn').addEventListener('click', function () {
+    var v = $('tokenInput').value.trim(); if (!v) { return; }
+    try { localStorage.setItem(TOKEN_KEY, v); } catch (e) { /* storage not available */ }
+    $('tokenInput').value = ''; token = v; show('connect', false); start();
+  });
+  $('tokenInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') { $('connectBtn').click(); } });
+  $('disconnectBtn').addEventListener('click', function () {
+    if (dirty && !window.confirm('You have unsaved changes. Disconnect anyway?')) { return; }
+    try { localStorage.removeItem(TOKEN_KEY); } catch (e) { /* ignore */ }
+    token = ''; data = null; dirty = false; showConnect('');
+  });
+  $('retryBtn').addEventListener('click', start);
+  $('prevBtn').addEventListener('click', function () { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); renderAll(); });
+  $('nextBtn').addEventListener('click', function () { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); renderAll(); });
+  $('todayBtn').addEventListener('click', function () { var t = new Date(); view = new Date(t.getFullYear(), t.getMonth(), 1); renderAll(); });
+  $('saveBtn').addEventListener('click', save);
+  $('calBody').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-date]'); if (b) { openDay(b.getAttribute('data-date')); }
+  });
+  $('applyBtn').addEventListener('click', applyDay);
+  ['dFrom', 'dTo', 'dWhere'].forEach(function (id) {
+    $(id).addEventListener('input', function () { document.querySelector('input[name=mode][value=custom]').checked = true; });
+  });
+  window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+  window.addEventListener('focus', checkRemote);
+  setInterval(checkRemote, 60000);
+
+  start();
+})();
+</script>
+</body>
+</html>
